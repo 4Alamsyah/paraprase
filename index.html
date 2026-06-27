@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Parafrase AI</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface2: #222535;
+      --border: #2e3148;
+      --accent: #6c63ff;
+      --accent-hover: #7d75ff;
+      --accent-dim: rgba(108, 99, 255, 0.15);
+      --text: #e8e9f0;
+      --text-muted: #7a7d9a;
+      --success: #22c55e;
+      --error: #f87171;
+      --radius: 12px;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1rem 4rem;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2.5rem;
+    }
+
+    header h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #6c63ff, #a78bfa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    header p {
+      color: var(--text-muted);
+      margin-top: 0.4rem;
+      font-size: 0.95rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      width: 100%;
+      max-width: 780px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    textarea {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 0.95rem;
+      line-height: 1.6;
+      padding: 0.85rem 1rem;
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.2s;
+      font-family: inherit;
+    }
+
+    textarea:focus {
+      border-color: var(--accent);
+    }
+
+    textarea::placeholder { color: var(--text-muted); }
+
+    .char-count {
+      text-align: right;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 0.35rem;
+    }
+
+    .tone-row {
+      display: flex;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+      margin-top: 1.25rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .tone-btn {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 0.85rem;
+      padding: 0.45rem 1rem;
+      transition: all 0.2s;
+      font-family: inherit;
+    }
+
+    .tone-btn:hover { border-color: var(--accent); color: var(--text); }
+
+    .tone-btn.active {
+      background: var(--accent-dim);
+      border-color: var(--accent);
+      color: var(--accent-hover);
+      font-weight: 600;
+    }
+
+    .actions {
+      display: flex;
+      gap: 0.75rem;
+      align-items: center;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border: none;
+      border-radius: 8px;
+      color: #fff;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+      padding: 0.7rem 1.5rem;
+      transition: background 0.2s, transform 0.1s;
+      font-family: inherit;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-primary:active { transform: scale(0.97); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 0.85rem;
+      padding: 0.7rem 1rem;
+      transition: all 0.2s;
+      font-family: inherit;
+    }
+
+    .btn-ghost:hover { border-color: var(--accent); color: var(--text); }
+
+    .divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 1.5rem 0;
+    }
+
+    .output-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.5rem;
+    }
+
+    .badge {
+      background: var(--accent-dim);
+      border: 1px solid var(--accent);
+      border-radius: 999px;
+      color: var(--accent-hover);
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.2rem 0.7rem;
+      text-transform: capitalize;
+    }
+
+    .output-box {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      min-height: 120px;
+      padding: 0.85rem 1rem;
+      font-size: 0.95rem;
+      line-height: 1.7;
+      color: var(--text);
+      white-space: pre-wrap;
+      word-break: break-word;
+      position: relative;
+    }
+
+    .output-box.empty { color: var(--text-muted); font-style: italic; }
+
+    .copy-btn {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 0.78rem;
+      padding: 0.3rem 0.65rem;
+      transition: all 0.2s;
+      font-family: inherit;
+    }
+
+    .copy-btn:hover { border-color: var(--success); color: var(--success); }
+
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .status-bar {
+      margin-top: 0.75rem;
+      font-size: 0.82rem;
+      min-height: 1.2em;
+    }
+
+    .status-bar.error { color: var(--error); }
+    .status-bar.success { color: var(--success); }
+
+    .tab-nav {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+      padding: 0.7rem 1.2rem;
+      transition: all 0.2s;
+      font-family: inherit;
+    }
+
+    .tab-nav:hover { border-color: var(--accent); color: var(--text); }
+
+    .tab-nav.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .cand-card {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.85rem 1rem;
+      margin-top: 0.6rem;
+      font-size: 0.9rem;
+      line-height: 1.6;
+    }
+
+    .cand-card.winner {
+      border-color: var(--success);
+      box-shadow: 0 0 0 1px var(--success) inset;
+    }
+
+    .cand-meta {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.5rem;
+    }
+
+    .metric {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text-muted);
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 0.15rem 0.55rem;
+    }
+
+    .metric b { color: var(--text); }
+
+    @media (max-width: 500px) {
+      header h1 { font-size: 1.5rem; }
+      .card { padding: 1.1rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Parafrase & Detector AI</h1>
+    <p>Parafrase teks dan deteksi apakah tulisan itu AI atau human</p>
+  </header>
+
+  <!-- TAB NAVIGATION -->
+  <div style="margin-bottom: 1.5rem; display: flex; gap: 0.5rem; justify-content: center; flex-wrap: wrap;">
+    <button class="tab-nav active" onclick="switchTab('paraphrase')" data-tab="paraphrase">📝 Parafrase</button>
+    <button class="tab-nav" onclick="switchTab('humanize')" data-tab="humanize">🧬 Humanize (Best of 3)</button>
+    <button class="tab-nav" onclick="switchTab('detect')" data-tab="detect">🔍 Deteksi AI</button>
+  </div>
+
+  <!-- TAB: PARAPHRASE -->
+  <div class="tab-panel active" id="paraphrase" style="display: block;">
+    <div class="card">
+    <!-- INPUT -->
+    <label for="inputText">Teks Masukan</label>
+    <textarea id="inputText" rows="6" placeholder="Ketik atau tempel teks yang ingin diparafrase di sini…" maxlength="5000"></textarea>
+    <div class="char-count"><span id="charCount">0</span> / 5000</div>
+
+    <!-- TONE SELECTOR -->
+    <label style="margin-top:1.25rem;">Gaya Bahasa</label>
+    <div class="tone-row" id="toneRow">
+      <button class="tone-btn active" data-tone="formal">Formal</button>
+      <button class="tone-btn" data-tone="santai">Santai</button>
+      <button class="tone-btn" data-tone="akademik">Akademik</button>
+      <button class="tone-btn" data-tone="bisnis">Bisnis</button>
+    </div>
+
+    <!-- ACTIONS -->
+    <div class="actions">
+      <button class="btn-primary" id="submitBtn" onclick="doParaphrase()">
+        <span class="spinner" id="spinner"></span>
+        <span id="btnLabel">Parafrase</span>
+      </button>
+      <button class="btn-ghost" onclick="clearAll()">Bersihkan</button>
+    </div>
+
+    <div class="status-bar" id="statusBar"></div>
+
+    <hr class="divider" />
+
+    <!-- OUTPUT -->
+    <div class="output-header">
+      <label style="margin:0;">Hasil Parafrase</label>
+      <button class="copy-btn" id="copyBtn" onclick="copyResult()" style="display:none;">Salin</button>
+    </div>
+    <div class="output-box empty" id="outputBox">Hasil parafrase akan muncul di sini…</div>
+    <div class="char-count" id="outCharCount" style="display:none;"></div>
+    </div>
+  </div>
+
+  <!-- TAB: HUMANIZE -->
+  <div class="tab-panel" id="humanize" style="display: none;">
+    <div class="card">
+      <label for="humanizeText">Teks Masukan</label>
+      <textarea id="humanizeText" rows="6" placeholder="Tempel teks di sini. Gemini bikin 3 variasi, lalu yang paling 'human' (burstiness + entropy tertinggi) dipilih otomatis…" maxlength="5000"></textarea>
+      <div class="char-count"><span id="humanizeCharCount">0</span> / 5000</div>
+
+      <label style="margin-top:1.25rem;">Gaya Bahasa</label>
+      <div class="tone-row" id="humanizeToneRow">
+        <button class="tone-btn active" data-tone="formal">Formal</button>
+        <button class="tone-btn" data-tone="santai">Santai</button>
+        <button class="tone-btn" data-tone="akademik">Akademik</button>
+        <button class="tone-btn" data-tone="bisnis">Bisnis</button>
+      </div>
+
+      <div class="actions">
+        <button class="btn-primary" id="humanizeBtn" onclick="doHumanize()">
+          <span class="spinner" id="humanizeSpinner"></span>
+          <span id="humanizeBtnLabel">Humanize</span>
+        </button>
+        <button class="btn-ghost" onclick="clearHumanize()">Bersihkan</button>
+      </div>
+
+      <div class="status-bar" id="humanizeStatusBar"></div>
+
+      <hr class="divider" />
+
+      <!-- WINNER OUTPUT -->
+      <div class="output-header">
+        <label style="margin:0;">Hasil Terpilih (Best of 3)</label>
+        <button class="copy-btn" id="humanizeCopyBtn" onclick="copyHumanize()" style="display:none;">Salin</button>
+      </div>
+      <div class="output-box empty" id="humanizeOutputBox">Hasil terbaik akan muncul di sini…</div>
+      <div id="humanizeScores" style="display:none; gap:0.5rem; margin-top:0.6rem; flex-wrap:wrap;"></div>
+
+      <!-- CANDIDATE COMPARISON -->
+      <div id="humanizeCandidates" style="display:none; margin-top:1.5rem;">
+        <label>Perbandingan Kandidat</label>
+        <div id="humanizeCandidateList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: DETECT AI -->
+  <div class="tab-panel" id="detect" style="display: none;">
+    <div class="card">
+      <label for="detectText">Teks untuk Dianalisis</label>
+      <textarea id="detectText" rows="6" placeholder="Paste teks yang ingin dicek apakah AI atau human…" maxlength="5000"></textarea>
+      <div class="char-count"><span id="detectCharCount">0</span> / 5000</div>
+
+      <div class="actions" style="margin-top:1.25rem;">
+        <button class="btn-primary" id="detectBtn" onclick="doDetectAI()">
+          <span class="spinner" id="detectSpinner"></span>
+          <span id="detectBtnLabel">Analisis</span>
+        </button>
+        <button class="btn-ghost" onclick="clearDetect()">Bersihkan</button>
+      </div>
+
+      <div class="status-bar" id="detectStatusBar"></div>
+
+      <hr class="divider" />
+
+      <!-- RESULT -->
+      <label style="margin:0;">Hasil Analisis</label>
+      <div id="detectResult" style="display:none; margin-top: 1rem;">
+        <div style="display: flex; gap: 0.5rem; margin-bottom: 1rem; flex-wrap: wrap;">
+          <span class="badge" id="aiTypeBadge"></span>
+          <span class="badge" id="confidenceBadge"></span>
+        </div>
+
+        <div style="background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 1rem; margin-bottom: 1rem;">
+          <div style="margin-bottom: 0.75rem;">
+            <span style="font-size: 0.85rem; color: var(--text-muted);">Confidence Score</span>
+            <div style="width: 100%; height: 6px; background: var(--border); border-radius: 3px; margin-top: 0.5rem; overflow: hidden;">
+              <div id="confidenceBar" style="height: 100%; background: linear-gradient(90deg, #6c63ff, #a78bfa); width: 0%; transition: width 0.3s ease;"></div>
+            </div>
+          </div>
+        </div>
+
+        <label style="margin-top:1rem;">Alasan</label>
+        <div class="output-box" id="reasonBox"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = 'http://localhost:8000/api';
+    let selectedTone = 'formal';
+
+    // ===== TAB SWITCHING =====
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.style.display = 'none');
+      document.querySelectorAll('.tab-nav').forEach(b => b.classList.remove('active'));
+      document.getElementById(tabName).style.display = 'block';
+      document.querySelector(`[data-tab="${tabName}"]`).classList.add('active');
+    }
+
+    // ===== PARAPHRASE TAB =====
+    document.getElementById('toneRow').addEventListener('click', e => {
+      if (!e.target.matches('.tone-btn')) return;
+      document.querySelectorAll('.tone-btn').forEach(b => b.classList.remove('active'));
+      e.target.classList.add('active');
+      selectedTone = e.target.dataset.tone;
+    });
+
+    const inputEl = document.getElementById('inputText');
+    inputEl.addEventListener('input', () => {
+      document.getElementById('charCount').textContent = inputEl.value.length;
+    });
+
+    async function doParaphrase() {
+      const text = inputEl.value.trim();
+      if (!text) { setStatus('Teks tidak boleh kosong.', 'error'); return; }
+
+      setLoading(true);
+      setStatus('');
+
+      try {
+        const res = await fetch(`${API_BASE}/paraphrase`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text, tone: selectedTone })
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+          throw new Error(data.detail || 'Terjadi kesalahan.');
+        }
+
+        showResult(data.result, data.tone_used);
+        setStatus('Selesai.', 'success');
+      } catch (err) {
+        setStatus('Error: ' + err.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    function showResult(text, tone) {
+      const box = document.getElementById('outputBox');
+      box.textContent = text;
+      box.classList.remove('empty');
+
+      document.getElementById('copyBtn').style.display = 'inline-block';
+
+      const outCount = document.getElementById('outCharCount');
+      outCount.textContent = text.length + ' karakter';
+      outCount.style.display = 'block';
+    }
+
+    function copyResult() {
+      const text = document.getElementById('outputBox').textContent;
+      navigator.clipboard.writeText(text).then(() => {
+        const btn = document.getElementById('copyBtn');
+        btn.textContent = 'Tersalin!';
+        setTimeout(() => btn.textContent = 'Salin', 1800);
+      });
+    }
+
+    function clearAll() {
+      inputEl.value = '';
+      document.getElementById('charCount').textContent = '0';
+      const box = document.getElementById('outputBox');
+      box.textContent = 'Hasil parafrase akan muncul di sini…';
+      box.classList.add('empty');
+      document.getElementById('copyBtn').style.display = 'none';
+      document.getElementById('outCharCount').style.display = 'none';
+      setStatus('');
+    }
+
+    function setLoading(on) {
+      document.getElementById('submitBtn').disabled = on;
+      document.getElementById('spinner').style.display = on ? 'block' : 'none';
+      document.getElementById('btnLabel').textContent = on ? 'Memproses…' : 'Parafrase';
+    }
+
+    function setStatus(msg, type = '') {
+      const el = document.getElementById('statusBar');
+      el.textContent = msg;
+      el.className = 'status-bar' + (type ? ' ' + type : '');
+    }
+
+    inputEl.addEventListener('keydown', e => {
+      if (e.ctrlKey && e.key === 'Enter') doParaphrase();
+    });
+
+    // ===== HUMANIZE TAB (Best of 3) =====
+    let humanizeTone = 'formal';
+
+    document.getElementById('humanizeToneRow').addEventListener('click', e => {
+      if (!e.target.matches('.tone-btn')) return;
+      document.querySelectorAll('#humanizeToneRow .tone-btn').forEach(b => b.classList.remove('active'));
+      e.target.classList.add('active');
+      humanizeTone = e.target.dataset.tone;
+    });
+
+    const humanizeEl = document.getElementById('humanizeText');
+    humanizeEl.addEventListener('input', () => {
+      document.getElementById('humanizeCharCount').textContent = humanizeEl.value.length;
+    });
+
+    async function doHumanize() {
+      const text = humanizeEl.value.trim();
+      if (!text) { setHumanizeStatus('Teks tidak boleh kosong.', 'error'); return; }
+
+      setHumanizeLoading(true);
+      setHumanizeStatus('Generate 3 variasi & skoring…');
+
+      try {
+        const res = await fetch(`${API_BASE}/humanize`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text, tone: humanizeTone, candidates: 3 })
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Terjadi kesalahan.');
+
+        showHumanizeResult(data);
+        setHumanizeStatus('Selesai — kandidat terbaik dipilih.', 'success');
+      } catch (err) {
+        setHumanizeStatus('Error: ' + err.message, 'error');
+      } finally {
+        setHumanizeLoading(false);
+      }
+    }
+
+    function showHumanizeResult(data) {
+      // Winner text
+      const box = document.getElementById('humanizeOutputBox');
+      box.textContent = data.result;
+      box.classList.remove('empty');
+      document.getElementById('humanizeCopyBtn').style.display = 'inline-block';
+
+      // Winner scores
+      const scores = document.getElementById('humanizeScores');
+      scores.style.display = 'flex';
+      scores.innerHTML = `
+        <span class="metric">Burstiness <b>${data.scores.burstiness}</b></span>
+        <span class="metric">Entropy <b>${data.scores.entropy}</b></span>
+        <span class="metric">Skor Gabungan <b>${data.scores.combined}</b></span>
+      `;
+
+      // Candidate comparison
+      const winnerText = data.result;
+      const list = document.getElementById('humanizeCandidateList');
+      list.innerHTML = data.candidates.map((c, i) => {
+        const isWinner = c.text === winnerText;
+        return `
+          <div class="cand-card ${isWinner ? 'winner' : ''}">
+            <div class="cand-meta">
+              <span class="metric">#${i + 1}${isWinner ? ' ✅ Terpilih' : ''}</span>
+              <span class="metric">Burstiness <b>${c.burstiness}</b></span>
+              <span class="metric">Entropy <b>${c.entropy}</b></span>
+              <span class="metric">Skor <b>${c.score}</b></span>
+            </div>
+            <div>${escapeHtml(c.text)}</div>
+          </div>`;
+      }).join('');
+      document.getElementById('humanizeCandidates').style.display = 'block';
+    }
+
+    function copyHumanize() {
+      const text = document.getElementById('humanizeOutputBox').textContent;
+      navigator.clipboard.writeText(text).then(() => {
+        const btn = document.getElementById('humanizeCopyBtn');
+        btn.textContent = 'Tersalin!';
+        setTimeout(() => btn.textContent = 'Salin', 1800);
+      });
+    }
+
+    function clearHumanize() {
+      humanizeEl.value = '';
+      document.getElementById('humanizeCharCount').textContent = '0';
+      const box = document.getElementById('humanizeOutputBox');
+      box.textContent = 'Hasil terbaik akan muncul di sini…';
+      box.classList.add('empty');
+      document.getElementById('humanizeCopyBtn').style.display = 'none';
+      document.getElementById('humanizeScores').style.display = 'none';
+      document.getElementById('humanizeCandidates').style.display = 'none';
+      setHumanizeStatus('');
+    }
+
+    function setHumanizeLoading(on) {
+      document.getElementById('humanizeBtn').disabled = on;
+      document.getElementById('humanizeSpinner').style.display = on ? 'block' : 'none';
+      document.getElementById('humanizeBtnLabel').textContent = on ? 'Memproses…' : 'Humanize';
+    }
+
+    function setHumanizeStatus(msg, type = '') {
+      const el = document.getElementById('humanizeStatusBar');
+      el.textContent = msg;
+      el.className = 'status-bar' + (type ? ' ' + type : '');
+    }
+
+    function escapeHtml(s) {
+      return s.replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    humanizeEl.addEventListener('keydown', e => {
+      if (e.ctrlKey && e.key === 'Enter') doHumanize();
+    });
+
+    // ===== DETECT AI TAB =====
+    const detectEl = document.getElementById('detectText');
+    detectEl.addEventListener('input', () => {
+      document.getElementById('detectCharCount').textContent = detectEl.value.length;
+    });
+
+    async function doDetectAI() {
+      const text = detectEl.value.trim();
+      if (!text) { setDetectStatus('Teks tidak boleh kosong.', 'error'); return; }
+
+      setDetectLoading(true);
+      setDetectStatus('');
+
+      try {
+        const res = await fetch(`${API_BASE}/detect-ai`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text })
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+          throw new Error(data.detail || 'Terjadi kesalahan.');
+        }
+
+        showDetectResult(data.is_ai, data.confidence, data.reason);
+        setDetectStatus('Selesai.', 'success');
+      } catch (err) {
+        setDetectStatus('Error: ' + err.message, 'error');
+      } finally {
+        setDetectLoading(false);
+      }
+    }
+
+    function showDetectResult(isAI, confidence, reason) {
+      const aiType = isAI ? '🤖 AI-Generated' : '👤 Human Written';
+      const aiColor = isAI ? '#f87171' : '#22c55e';
+
+      document.getElementById('aiTypeBadge').textContent = aiType;
+      document.getElementById('aiTypeBadge').style.borderColor = aiColor;
+      document.getElementById('aiTypeBadge').style.color = aiColor;
+
+      document.getElementById('confidenceBadge').textContent = `Confidence: ${confidence}%`;
+      document.getElementById('confidenceBar').style.width = `${confidence}%`;
+
+      document.getElementById('reasonBox').textContent = reason;
+
+      document.getElementById('detectResult').style.display = 'block';
+    }
+
+    function clearDetect() {
+      detectEl.value = '';
+      document.getElementById('detectCharCount').textContent = '0';
+      document.getElementById('detectResult').style.display = 'none';
+      setDetectStatus('');
+    }
+
+    function setDetectLoading(on) {
+      document.getElementById('detectBtn').disabled = on;
+      document.getElementById('detectSpinner').style.display = on ? 'block' : 'none';
+      document.getElementById('detectBtnLabel').textContent = on ? 'Memproses…' : 'Analisis';
+    }
+
+    function setDetectStatus(msg, type = '') {
+      const el = document.getElementById('detectStatusBar');
+      el.textContent = msg;
+      el.className = 'status-bar' + (type ? ' ' + type : '');
+    }
+
+    detectEl.addEventListener('keydown', e => {
+      if (e.ctrlKey && e.key === 'Enter') doDetectAI();
+    });
+  </script>
+
+</body>
+</html>
